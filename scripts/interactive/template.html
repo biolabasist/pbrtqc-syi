@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/*TITLE*/</title>
+<style>
+:root{--bg:#f6f9fa;--card:#fff;--ink:#172d39;--mut:#536c78;--line:#dbe5e8;--blue:#16677d;--orange:#c8641a;--red:#a43931;--soft:#eaf4f7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+header p{margin:0;color:var(--mut);font-size:13px}
+h1{margin:2px 0 4px;font-size:28px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.kpis dt{font-size:12px;color:var(--mut)}.kpis dd{margin:2px 0 0;font-size:18px;font-weight:650}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);background:var(--soft)}
+.tabs button{border:0;background:none;padding:12px 16px;font:inherit;cursor:pointer;color:var(--mut);border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:650;border-bottom-color:var(--blue);background:var(--card)}
+.panel-body{padding:16px}
+h2{margin:0 0 4px;font-size:19px}.helper{margin:0 0 12px;color:var(--mut);font-size:14px}
+.toolbar,.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:8px 0 10px}
+button.b,.toolbar button,.presets button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);border-radius:7px;padding:5px 11px;cursor:pointer;color:var(--ink)}
+button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+button.b:hover,.presets button:hover{border-color:var(--blue)}
+select,input[type=date]{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.params{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px 22px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.params fieldset{border:0;margin:0;padding:0}
+.params legend{font-weight:650;font-size:13px;padding:0;margin-bottom:4px}
+.ma-c{color:var(--blue)}.ew-c{color:var(--orange)}
+.sl{display:grid;grid-template-columns:34px 1fr 52px;gap:8px;align-items:center;font-size:13px}
+.sl input{width:100%}.sl output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;font-size:13px;color:var(--mut)}
+#chart{width:100%;min-height:420px}
+figcaption{font-size:13px;color:var(--mut);margin-top:4px}
+figure{margin:0}
+.readings{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0}
+.readings div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 11px}
+.readings dt{font-size:12px;color:var(--mut)}.readings dd{margin:0;font-weight:620;font-variant-numeric:tabular-nums}
+.note{font-size:13px;background:#fff8e8;border:1px solid #ecd9a8;border-radius:8px;padding:8px 12px;margin:8px 0}
+.date-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+h3{margin:0;font-size:15px}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:650}
+.method-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.formula{font-family:Cambria,"Cambria Math",Georgia,serif;font-size:15px;background:var(--bg);padding:4px 8px;border-radius:5px;display:inline-block;margin:3px 0}
+footer{margin-top:14px;font-size:12px;color:var(--mut)}
+[hidden]{display:none!important}
+@media(max-width:600px){h1{font-size:23px}.tabs button{padding:10px 11px;font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p>Patient-based real-time quality control · AU5800 combined stream · 2023</p>
+<h1 id="title"></h1>
+<p>Supplementary interactive control chart: limits and statistics computed with the manuscript equations</p>
+</header>
+<dl id="kpis" class="kpis"></dl>
+<section class="panel">
+<div class="tabs" role="tablist" id="tabs">
+<button role="tab" data-view="control" aria-selected="true">Year chart</button>
+<button role="tab" data-view="funnel" aria-selected="false">Control-limit shape</button>
+<button role="tab" data-view="sim" aria-selected="false">Live simulator</button>
+<button role="tab" data-view="workload" aria-selected="false">Alarm workload</button>
+<button role="tab" data-view="bias" aria-selected="false">Bias detection</button>
+</div>
+<div class="panel-body">
+<h2 id="chart-title"></h2>
+<p class="helper" id="chart-description"></p>
+
+<div id="paramBox" hidden>
+ <div class="presets" id="presets"><span>Presets:</span></div>
+ <div class="params">
+  <fieldset><legend class="ma-c">Moving average (MA)</legend>
+   <div class="sl"><span>w</span><input type="range" id="w" min="2" max="150" step="1"><output id="w_o"></output></div>
+   <div class="sl"><span>k</span><input type="range" id="k" min="2" max="6" step="0.1"><output id="k_o"></output></div>
+  </fieldset>
+  <fieldset><legend class="ew-c">Exponentially weighted moving average (EWMA)</legend>
+   <div class="sl"><span>λ</span><input type="range" id="lam" min="0.01" max="0.5" step="0.01"><output id="lam_o"></output></div>
+   <div class="sl"><span>L</span><input type="range" id="L" min="2" max="6" step="0.1"><output id="L_o"></output></div>
+  </fieldset>
+  <fieldset id="funnelCtl"><legend>Display</legend>
+   <label>Show <select id="show"><option value="both">MA and EWMA</option><option value="ma">MA only</option><option value="ewma">EWMA only</option></select></label>
+   <div class="sl" id="nmaxRow"><span>n</span><input type="range" id="nmax" min="10" max="300" step="5" value="60"><output id="nmax_o"></output></div>
+  </fieldset>
+  <fieldset id="simCtl" hidden><legend>Simulated stream</legend>
+   <div class="sl"><span>Bias</span><input type="range" id="bias" min="-3" max="3" step="0.25" value="2"><output id="bias_o" style="width:auto"></output></div>
+   <div class="sl"><span>Start</span><input type="range" id="onset" min="20" max="1000" step="10" value="200"><output id="onset_o"></output></div>
+   <div class="sl"><span>N</span><input type="range" id="N" min="100" max="1500" step="50" value="600"><output id="N_o"></output></div>
+   <div class="ctl" style="margin:6px 0 0"><button class="b" id="reseed">New random stream</button><button class="b" id="mc">Estimate detection (500 runs)</button></div>
+  </fieldset>
+ </div>
+</div>
+
+<div class="toolbar" id="period">
+ <div role="group" aria-label="Date range">
+  <button data-days="0" aria-pressed="true">Full year</button>
+  <button data-days="90" aria-pressed="false">Last 90 days</button>
+  <button data-days="30" aria-pressed="false">Last 30 days</button>
+ </div>
+ <label id="scale-wrap">Statistic <select id="scale"><option value="pct">Deviation (%)</option><option value="log">Log units</option></select></label>
+ <label id="bias-wrap" hidden>Measure <select id="bias-metric"><option value="power">First signal within B (%)</option><option value="delay">Median delay (results)</option></select></label>
+ <button class="b" id="download">Download daily CSV</button>
+</div>
+
+<div id="simNote" class="note" hidden></div>
+<figure><div id="chart"></div><figcaption id="chart-caption"></figcaption></figure>
+<dl class="readings" id="sumReadings" hidden></dl>
+
+<section id="inspection">
+ <div class="date-row"><h3>Inspect a day</h3>
+ <span><button class="b" id="previous" aria-label="Previous day">←</button> <input type="date" id="day"> <button class="b" id="next" aria-label="Next day">→</button></span></div>
+ <dl class="readings" id="readings" aria-live="polite"></dl>
+ <p class="helper" id="inspection-message"></p>
+</section>
+
+<details><summary>Equations used (from the manuscript)</summary><div class="method-grid" id="methods"></div></details>
+</div>
+</section>
+<footer id="data-note"></footer>
+<noscript><p>Enable JavaScript to use the interactive control chart.</p></noscript>
+</main>
+<script type="application/json" id="study-data">/*DATA*/</script>
+<script>/*PLOTLY*/</script>
+<script>
+"use strict";
+const S=JSON.parse(document.getElementById("study-data").textContent);
+const $=id=>document.getElementById(id);
+const C={blue:"#16677d",band:"rgba(46,142,163,.16)",red:"#a43931",orange:"#c8641a",gray:"#536c78",grid:"#e3ecee"};
+const nf=new Intl.NumberFormat("en-US"), dec=(v,d=2)=>Number(v).toFixed(d);
+const pretty=iso=>new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeZone:"UTC"}).format(new Date(iso+"T00:00:00Z"));
+const mu0=S.mu0, sd=S.sd, off=S.offset;
+const toPct=x=>100*Math.expm1(x-mu0);            // statistic (log units) -> % deviation from mu0
+const dev=h=>[100*Math.expm1(-h),100*Math.expm1(h)]; // half-width h (log units) -> [LCL%,UCL%]
+
+/* ---- manuscript equations ---- */
+const halfMA=(n,w,k)=>k*sd/Math.sqrt(Math.min(n,w));                                   // k·σ0/√min(i,w)
+const halfEW=(n,l,L)=>L*sd*Math.sqrt(l/(2-l)*(1-Math.pow(1-l,2*n)));                  // L·σ0·√{λ/(2−λ)·[1−(1−λ)^(2i)]}
+const steadyEW=(l,L)=>L*sd*Math.sqrt(l/(2-l));
+
+const rec=S.method==="MA"?{w:S.window,k:S.multiplier}:null;
+const P={w:S.method==="MA"?S.window:S.alt.ewmaEligible.w||25, k:S.method==="MA"?S.multiplier:3.5,
+         lam:S.method==="EWMA"?S.lambda:S.alt.ewmaEligible.lam, L:S.method==="EWMA"?S.multiplier:S.alt.ewmaEligible.L};
+const state={view:"control",scale:"pct",metric:"power",days:0,date:S.daily.at(-1).date,seed:12345,show:"both"};
+const best=S.method; // method that the manuscript recommends for this analyte
+const recText=best==="MA"?`MA · w = ${S.window} · k = ${S.multiplier}`:`EWMA · λ = ${S.lambda} · L = ${S.multiplier}`;
+
+$("title").textContent=S.analyte;
+document.title=`${S.analyte} interactive PBRTQC chart`;
+const ent=a=>a.map(([l,v])=>`<div><dt>${l}</dt><dd>${v}</dd></div>`).join("");
+$("kpis").innerHTML=ent([["Recommended setting (higher SYI within alarm limit)",recText],["Summed Youden Index",dec(S.syi)+" / 8"],
+ ["Alarm episodes per reporting day",dec(S.episodesPerDay)],["Retained results",nf.format(S.monitored)+" / "+nf.format(S.incoming)]]);
+const modelY=off===0?"yᵢ = ln(xᵢ)":`yᵢ = ln(xᵢ + ${off})`;
+$("methods").innerHTML=`<div><h3>Transformation</h3><p><span class="formula">${modelY}</span>, x in ${S.workingUnit}. Results outside ${dec(S.ltl)}–${dec(S.utl)} ${S.unit} are excluded and leave the statistic unchanged. μ₀ = ${dec(mu0,6)}, σ₀ = ${dec(sd,6)} (mean and SD of the truncated, transformed in-control stream).</p>
+<p>Percent deviation = 100 × [exp(statistic − μ₀) − 1]${off?" (on the shifted x + "+off+" scale)":""}.</p></div>
+<div><h3 class="ma-c">Moving average (MA)</h3><p class="formula">Mᵢ = (1/mᵢ) Σⱼ yⱼ, j = i − mᵢ + 1 … i, mᵢ = min(i, w)</p><p class="formula">UCLᵢ, LCLᵢ = μ₀ ± k·σ₀ / √mᵢ</p><p>Limits start wide (one result) and narrow until the window is full at i = w, then stay constant.</p></div>
+<div><h3 class="ew-c">EWMA</h3><p class="formula">zᵢ = λ·yᵢ + (1 − λ)·zᵢ₋₁, z₀ = μ₀</p><p class="formula">UCLᵢ, LCLᵢ = μ₀ ± L·σ₀·√{ [λ/(2 − λ)] · [1 − (1 − λ)²ⁱ] }</p><p>Limits start narrow and widen until they reach the steady-state value L·σ₀·√[λ/(2 − λ)].</p></div>
+<div><h3>Alarm rule</h3><p>An alarm episode starts when the statistic leaves [LCLᵢ, UCLᵢ]. The statistic is carried unchanged through excluded results.</p></div>`;
+$("data-note").textContent=`Year chart: ${nf.format(S.yearDays)} reporting days and ${nf.format(S.episodes)} alarm episodes; the file embeds daily aggregates of the control statistic (individual patient results are not included). Control-limit shape and simulator use the manuscript equations with the μ₀ and σ₀ of this analyte; the simulator draws normally distributed log-results and is illustrative, not patient data. Source: manuscript Table 1, Supplementary Tables S3 and S5a.`;
+
+/* ---------- parameter UI ---------- */
+const sliders={w:0,k:1,lam:2,L:1};
+function syncSliders(){for(const id of ["w","k","lam","L"]){$(id).value=P[id];$(id+"_o").textContent=id==="lam"?dec(P[id],2):(id==="w"?P[id]:dec(P[id],1));}
+ $("nmax_o").textContent=$("nmax").value;$("N_o").textContent=$("N").value;$("onset_o").textContent=$("onset").value;
+ const b=+$("bias").value;$("bias_o").textContent=(b>0?"+":"")+b+"×TEa";}
+for(const id of ["w","k","lam","L"])$(id).addEventListener("input",()=>{P[id]=+$(id).value;syncSliders();draw();});
+for(const id of ["nmax","N","onset","bias"])$(id).addEventListener("input",()=>{syncSliders();draw();});
+$("show").addEventListener("change",e=>{state.show=e.target.value;draw();});
+$("reseed").onclick=()=>{state.seed=(Math.random()*1e9)|0;draw();};
+const presets=[];
+if(S.method==="MA")presets.push([`Recommended: MA w=${S.window} k=${S.multiplier}`,{w:S.window,k:S.multiplier}]);
+else presets.push([`Recommended: EWMA λ=${S.lambda} L=${S.multiplier}`,{lam:S.lambda,L:S.multiplier}]);
+const ae=S.alt.ewmaEligible, am=S.alt.ewmaMax;
+presets.push([`Best EWMA within alarm limit: λ=${ae.lam} L=${ae.L} (SYI ${dec(ae.syi)}, ${dec(ae.epd)}/day)`,{lam:ae.lam,L:ae.L}]);
+presets.push([`Most reactive EWMA: λ=${am.lam} L=${am.L} (SYI ${dec(am.syi)}, ${dec(am.epd,1)}/day)`,{lam:am.lam,L:am.L}]);
+for(const [t,v] of presets){const b=document.createElement("button");b.textContent=t;b.onclick=()=>{Object.assign(P,v);syncSliders();draw();};$("presets").appendChild(b);}
+
+/* ---------- helpers ---------- */
+const axis=(t,o={})=>({title:{text:t,standoff:10},gridcolor:C.grid,zeroline:false,automargin:true,...o});
+const ln=(x,y,name,st={},hover)=>({type:"scatter",mode:"lines",x,y,name,line:{width:2,...st},hovertemplate:hover||"%{y:.2f}<extra>%{fullData.name}</extra>"});
+const tf=x=>state.scale==="pct"?toPct(x):x;
+const digs=()=>state.scale==="pct"?2:4;
+const unitLab=()=>state.scale==="pct"?"% deviation from μ₀":"Statistic (log units)";
+const sfx=()=>state.scale==="pct"?"%":"";
+function visibleDays(){if(!state.days)return S.daily;const s=new Date(S.daily.at(-1).date+"T00:00:00Z");s.setUTCDate(s.getUTCDate()-state.days+1);
+ const f=s.toISOString().slice(0,10);return S.daily.filter(r=>r.date>=f);}
+
+/* ---------- Tab 1: year chart ---------- */
+function controlPlot(rows){
+ const d=rows.map(r=>r.date),v=k=>rows.map(r=>tf(r[k])),al=rows.filter(r=>r.episodes>0);
+ const t=`%{y:.${digs()}f}${sfx()}<extra>%{fullData.name}</extra>`;
+ return [{...ln(d,v("q05"),"5th percentile",{width:0}),hoverinfo:"skip",showlegend:false},
+  {...ln(d,v("q95"),"Daily 5th–95th percentile",{width:0}),fill:"tonexty",fillcolor:C.band,customdata:v("q05"),
+   hovertemplate:`5th–95th: %{customdata:.${digs()}f} to %{y:.${digs()}f}${sfx()}<extra></extra>`},
+  ln(d,v("median"),`Daily median (${S.method})`,{color:C.blue,width:2.5},t),
+  {...ln(d,v("ucl"),"Control limits (plateau)",{color:C.red,dash:"dash"}),legendgroup:"l",hovertemplate:`UCL %{y:.${digs()}f}${sfx()}<extra></extra>`},
+  {...ln(d,v("lcl"),"LCL",{color:C.red,dash:"dash"}),legendgroup:"l",showlegend:false,hovertemplate:`LCL %{y:.${digs()}f}${sfx()}<extra></extra>`},
+  ln(d,d.map(()=>tf(mu0)),"Centre line",{color:C.gray,dash:"dot",width:1.5},t),
+  {type:"scatter",mode:"markers",x:al.map(r=>r.date),y:al.map(r=>tf(r.median)),customdata:al.map(r=>r.episodes),name:"Day with alarm episode",
+   marker:{color:C.orange,size:6,symbol:"diamond"},hovertemplate:"New alarm episodes: %{customdata}<extra></extra>"}];}
+
+/* ---------- Tab 2: control-limit shape (funnel) ---------- */
+function funnelPlot(){
+ const N=+$("nmax").value, n=Array.from({length:N},(_,i)=>i+1), t=`%{y:.${digs()}f}${sfx()}<extra>%{fullData.name}</extra>`;
+ const out=[], shapes=[], ann=[];
+ const lim=(h)=>[n.map((_,i)=>tf(mu0+h[i])),n.map((_,i)=>tf(mu0-h[i]))];
+ if(state.show!=="ewma"){const h=n.map(i=>halfMA(i,P.w,P.k)),[u,l]=lim(h);
+  out.push(ln(n,u,`MA upper limit (w=${P.w}, k=${P.k})`,{color:C.blue},t),ln(n,l,"MA lower limit",{color:C.blue,dash:"dash"},t));
+  if(P.w<=N)shapes.push({type:"line",xref:"x",yref:"paper",x0:P.w,x1:P.w,y0:0,y1:1,line:{color:C.blue,dash:"dot",width:1}}),
+   ann.push({x:P.w,y:1,yref:"paper",text:`MA plateau at n = w = ${P.w}`,showarrow:false,xanchor:"left",yanchor:"top",font:{color:C.blue,size:12}});}
+ if(state.show!=="ma"){const h=n.map(i=>halfEW(i,P.lam,P.L)),[u,l]=lim(h);
+  out.push(ln(n,u,`EWMA upper limit (λ=${P.lam}, L=${P.L})`,{color:C.orange},t),ln(n,l,"EWMA lower limit",{color:C.orange,dash:"dash"},t));
+  const ss=steadyEW(P.lam,P.L),n99=Math.ceil(Math.log(1-0.99*0.99)/(2*Math.log(1-P.lam)));
+  if(n99<=N)shapes.push({type:"line",xref:"x",yref:"paper",x0:n99,x1:n99,y0:0,y1:1,line:{color:C.orange,dash:"dot",width:1}}),
+   ann.push({x:n99,y:0,yref:"paper",text:`EWMA ≈ plateau (99% of steady state) at n ≈ ${n99}`,showarrow:false,xanchor:"left",yanchor:"bottom",font:{color:C.orange,size:12}});}
+ out.push(ln(n,n.map(()=>tf(mu0)),"Centre line (μ₀)",{color:C.gray,dash:"dot",width:1.5},t));
+ return {traces:out,shapes,ann,N};}
+
+function funnelReadings(){
+ const rows=[];
+ if(state.show!=="ewma"){const a=dev(halfMA(1,P.w,P.k)),b=dev(halfMA(P.w,P.w,P.k));
+  rows.push(["MA, first result (n = 1)",`±${dec(halfMA(1,P.w,P.k),4)} log · ${dec(a[0])}% / +${dec(a[1])}%`],
+            ["MA, plateau (n ≥ w)",`±${dec(halfMA(P.w,P.w,P.k),4)} log · ${dec(b[0])}% / +${dec(b[1])}%`],
+            ["MA narrowing factor",`√w = ${dec(Math.sqrt(P.w),2)}× (wide → narrow)`]);}
+ if(state.show!=="ma"){const a=dev(halfEW(1,P.lam,P.L)),b=dev(steadyEW(P.lam,P.L));
+  rows.push(["EWMA, first result (n = 1)",`±${dec(halfEW(1,P.lam,P.L),4)} log · ${dec(a[0])}% / +${dec(a[1])}%`],
+            ["EWMA, steady state",`±${dec(steadyEW(P.lam,P.L),4)} log · ${dec(b[0])}% / +${dec(b[1])}%`],
+            ["EWMA widening factor",`${dec(steadyEW(P.lam,P.L)/halfEW(1,P.lam,P.L),2)}× (narrow → wide)`]);}
+ return rows;}
+
+/* ---------- Tab 3: simulator (normal log-results, manuscript equations) ---------- */
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function normal(r){let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const shiftFor=mult=>{const b=mult*S.tea/100;return Math.log(1+b*(1-off*Math.exp(-mu0)));}; // proportional error on the log scale at the stream centre
+function runMA(y,w,k){const n=y.length,st=new Float64Array(n),u=new Float64Array(n),l=new Float64Array(n),al=new Uint8Array(n);let s=0;
+ for(let i=0;i<n;i++){s+=y[i];if(i>=w)s-=y[i-w];const m=Math.min(i+1,w);st[i]=s/m;const h=halfMA(i+1,w,k);u[i]=mu0+h;l[i]=mu0-h;al[i]=Math.abs(st[i]-mu0)>h?1:0;}
+ return{st,u,l,al};}
+function runEW(y,lam,L){const n=y.length,st=new Float64Array(n),u=new Float64Array(n),l=new Float64Array(n),al=new Uint8Array(n);let z=mu0;
+ for(let i=0;i<n;i++){z=lam*y[i]+(1-lam)*z;st[i]=z;const h=halfEW(i+1,lam,L);u[i]=mu0+h;l[i]=mu0-h;al[i]=Math.abs(z-mu0)>h?1:0;}
+ return{st,u,l,al};}
+function stream(N,onset,shift,seed){const r=rng(seed),y=new Float64Array(N);for(let i=0;i<N;i++)y[i]=mu0+sd*normal(r)+(i>=onset?shift:0);return y;}
+function firstAlarm(al,from){for(let i=from;i<al.length;i++)if(al[i])return i;return -1;}
+
+function simPlot(){
+ const N=+$("N").value,onset=Math.min(+$("onset").value,N-10),mult=+$("bias").value,shift=shiftFor(mult);
+ const y=stream(N,onset,shift,state.seed),x=Array.from({length:N},(_,i)=>i+1);
+ const out=[],info=[];const t=`%{y:.${digs()}f}${sfx()}<extra>%{fullData.name}</extra>`;
+ const run=(name,color,r,tag)=>{const T=a=>Array.from(a,tf);
+  out.push(ln(x,T(r.u),`${name} UCL`,{color,dash:"dash",width:1.5},t),ln(x,T(r.l),`${name} LCL`,{color,dash:"dash",width:1.5},t),
+   ln(x,T(r.st),`${name} statistic`,{color,width:1.8},t));
+  const idx=[...r.al].map((a,i)=>a?i:-1).filter(i=>i>=0);
+  out.push({type:"scatter",mode:"markers",x:idx.map(i=>i+1),y:idx.map(i=>tf(r.st[i])),name:`${name} out of control`,marker:{color:C.red,size:5},hovertemplate:"n = %{x}<extra>out of control</extra>"});
+  const f=firstAlarm(r.al,onset),pre=[...r.al].slice(0,onset).filter(Boolean).length;
+  info.push([`${name}: first signal after the error`,mult===0?"no error introduced":(f<0?"not detected":`result ${f+1} (delay ${f-onset+1} results)`)],
+            [`${name}: out-of-control results before the error`,`${pre} of ${onset}`]);};
+ if(state.show!=="ewma")run("MA",C.blue,runMA(y,P.w,P.k));
+ if(state.show!=="ma")run("EWMA",C.orange,runEW(y,P.lam,P.L));
+ out.push(ln(x,x.map(()=>tf(mu0)),"Centre line (μ₀)",{color:C.gray,dash:"dot",width:1.2},t));
+ const biasPct=mult*S.tea;
+ return{traces:out,info,onset,N,biasPct};}
+
+function monteCarlo(){
+ const B=S.horizon,mult=+$("bias").value,shift=shiftFor(mult),R=500,onset=0;let msg=[];
+ const stat=(name,fn)=>{let det=0,delays=[],fa=0;
+  for(let r=0;r<R;r++){const rr=rng(7919*(r+1)+state.seed),y=new Float64Array(B+400);
+   // warm-up of 400 in-control results so the onset occurs on a running chart (as in the manuscript simulation)
+   for(let i=0;i<y.length;i++)y[i]=mu0+sd*normal(rr)+(i>=400?shift:0);
+   const res=fn(y),f=firstAlarm(res.al,400);
+   let pre=false;for(let i=100;i<400;i++)if(res.al[i]){pre=true;break;} if(pre)fa++;
+   if(f>=0&&f<400+B){det++;delays.push(f-400+1);}else delays.push(B);}
+  delays.sort((a,b)=>a-b);return[name,`${dec(100*det/R,0)}% detected within B = ${B}; median delay ${delays[R>>1]} results; ${dec(100*fa/R,0)}% of unbiased warm-up periods (300 results) had a signal`];};
+ if(state.show!=="ewma")msg.push(stat("MA",y=>runMA(y,P.w,P.k)));
+ if(state.show!=="ma")msg.push(stat("EWMA",y=>runEW(y,P.lam,P.L)));
+ return msg;}
+$("mc").onclick=()=>{$("mc").textContent="Running…";setTimeout(()=>{const m=monteCarlo();$("mc").textContent="Estimate detection (500 runs)";
+ $("sumReadings").hidden=false;$("sumReadings").innerHTML=ent(m.map(([a,b])=>[`${a}: ${$("bias_o").textContent} bias, ${dec(+$("bias").value*S.tea,1)}%`,b]));},20);};
+
+/* ---------- Tab 4 / 5 ---------- */
+function workloadPlot(rows){const x=rows.map(r=>r.date);
+ const b=(k,name,c,ax)=>({type:"bar",x,y:rows.map(r=>k==="exc"?r.incoming-r.kept:r[k]),name,marker:{color:c},yaxis:ax,hovertemplate:"%{y:,d}<extra>%{fullData.name}</extra>"});
+ return[b("episodes","Alarm episodes",C.red,"y"),b("kept","Retained results",C.blue,"y2"),b("exc","Excluded by truncation","#d4a554","y2")];}
+function biasPlot(){const pw=state.metric==="power",x=S.detector.map(r=>r.multiple);
+ const tr={type:"scatter",mode:"lines+markers",x,y:S.detector.map(r=>pw?100*r.p_detect:r.mnped),name:pw?"Detected within B":"Median delay",line:{color:C.blue,width:2.6},marker:{size:8},
+  customdata:S.detector.map(r=>r.bias_pct),hovertemplate:"%{x:g} × TEa (%{customdata:+.2f}%)<br>%{y:.1f}"+(pw?"%":" results")+"<extra></extra>"};
+ if(!pw)return[tr];
+ return[tr,ln([-3,3],[S.noBias*100,S.noBias*100],"No-error signal rate",{color:C.red,dash:"dash"},"%{y:.0f}%<extra>No-error signal rate</extra>")];}
+
+const DESC={
+ control:["Daily control statistic with plateau limits",`The ${S.method} statistic is updated on every retained result. Shown: daily median, central 90% band and the steady-state control limits that apply once the chart has started up. Click a day to inspect it.`,"Orange diamonds mark days with at least one new alarm episode."],
+ funnel:["How the control limits behave: MA narrows, EWMA widens",`Limits from the manuscript equations, plotted against the number of retained results since the chart was started. MA limits (blue) start wide and narrow to a plateau at n = w; EWMA limits (orange) start narrow and widen to a plateau. Move the sliders to compare settings.`,"Dashed = lower limit, solid = upper limit. Limits are symmetric in log units and therefore slightly asymmetric in %."],
+ sim:["Live simulator: watch the statistic and its limits detect an error",`A stream of normally distributed log-results (μ₀ = ${dec(mu0,4)}, σ₀ = ${dec(sd,4)}) is monitored from n = 1 with the chosen MA and EWMA. A proportional error is introduced at the chosen result. Hover for values; use "Estimate detection" for 500 repeats.`,"Illustrative simulation under a normal-distribution assumption: it complements, and does not replace, the empirical results in the manuscript."],
+ workload:["Daily alarm episodes and monitored volume","Alarm episodes count transitions outside the control limits. Bars show retained and excluded results on the same days.","Red dashed line: selection benchmark of one episode per reporting day."],
+ bias:["Simulated bias detection (manuscript simulation)",`Performance of the recommended setting at 100 onsets per signed bias level, B = ${S.horizon} incoming results.`,"Shaded: the bias levels within ±TEa that form the SYI."]};
+
+function refreshInspection(rows){const r=S.daily.find(x=>x.date===state.date);if(!r)return;const pos=rows.findIndex(x=>x.date===state.date),f=v=>dec(tf(v),digs())+sfx();
+ $("day").min=rows[0].date;$("day").max=rows.at(-1).date;$("day").value=r.date;$("previous").disabled=pos<=0;$("next").disabled=pos<0||pos>=rows.length-1;
+ $("readings").innerHTML=ent([["Reporting date",pretty(r.date)],["Incoming / retained",nf.format(r.incoming)+" / "+nf.format(r.kept)],["New alarm episodes",r.episodes],
+  ["Out-of-control status",dec(100*r.out/r.incoming,1)+"% of incoming"],["Statistic, daily median",f(r.median)],["5th–95th percentile",f(r.q05)+" to "+f(r.q95)],["Limits",f(r.lcl)+" to "+f(r.ucl)],["Excluded by truncation",nf.format(r.incoming-r.kept)]]);}
+function inspect(d){const rows=visibleDays();if(!rows.some(r=>r.date===d)){$("inspection-message").textContent="Choose a day within the selected period.";return;}
+ state.date=d;$("inspection-message").textContent="";refreshInspection(rows);}
+
+async function draw(){
+ const v=state.view,daily=v==="control"||v==="workload",narrow=$("chart").clientWidth<620,rows=visibleDays();
+ const [ti,de,ca]=DESC[v];$("chart-title").textContent=ti;$("chart-description").textContent=de;$("chart-caption").textContent=ca;
+ $("paramBox").hidden=!(v==="funnel"||v==="sim");$("funnelCtl").hidden=false;$("nmaxRow").hidden=v!=="funnel";$("simCtl").hidden=v!=="sim";
+ $("period").hidden=!(daily||v==="funnel"||v==="sim")&&v!=="bias";
+ for(const id of ["period"]){}
+ $("inspection").hidden=!daily;$("download").hidden=!daily;
+ document.querySelector("#period>div").hidden=!daily;$("scale-wrap").hidden=!(v==="control"||v==="funnel"||v==="sim");$("bias-wrap").hidden=v!=="bias";
+ $("period").hidden=false;$("simNote").hidden=true;
+ $("sumReadings").hidden=!(v==="funnel"||v==="sim");
+ if(daily){if(!rows.some(r=>r.date===state.date))state.date=rows.at(-1).date;refreshInspection(rows);}
+ const lay={paper_bgcolor:"white",plot_bgcolor:"white",font:{family:"system-ui,Segoe UI,sans-serif",color:C.ink||"#172d39",size:narrow?11:13},
+  margin:{t:10,r:narrow?12:24,b:74,l:narrow?57:75},height:narrow?380:460,hovermode:"x unified",dragmode:"zoom",legend:{orientation:"h",x:0,y:-.26},
+  xaxis:axis(""),yaxis:axis(unitLab(),{ticksuffix:sfx()})};
+ const cfg={responsive:true,displaylogo:false,modeBarButtonsToRemove:["select2d","lasso2d","sendDataToCloud"],toImageButtonOptions:{format:"png",filename:S.analyte.toLowerCase()+"_"+v,scale:2}};
+ let tr;
+ if(v==="control"){tr=controlPlot(rows);lay.xaxis=axis("Reporting date",{type:"date",hoverformat:"%d %b %Y"});}
+ else if(v==="funnel"){const f=funnelPlot();tr=f.traces;lay.shapes=f.shapes;lay.annotations=f.ann;lay.xaxis=axis("Retained results since the chart was started (i)",{range:[0,f.N+1]});
+  $("sumReadings").innerHTML=ent(funnelReadings());lay.hovermode="x unified";}
+ else if(v==="sim"){const s=simPlot();tr=s.traces;lay.xaxis=axis("Patient results in order (i)",{range:[0,s.N+1]});lay.height=narrow?420:500;
+  {const hp=[];if(state.show!=="ewma")hp.push(halfMA(1e9,P.w,P.k));if(state.show!=="ma")hp.push(halfEW(1e9,P.lam,P.L));const m=Math.max(...hp),sh=Math.abs(shiftFor(+$("bias").value));const top=Math.max(m*2.2,m+sh*1.6);lay.yaxis=axis(unitLab(),{ticksuffix:sfx(),range:[tf(mu0-top),tf(mu0+top)]});}
+  lay.shapes=[{type:"line",xref:"x",yref:"paper",x0:s.onset+1,x1:s.onset+1,y0:0,y1:1,line:{color:C.gray,width:1.5,dash:"dot"}}];
+  lay.annotations=[{x:s.onset+1,y:1,yref:"paper",xanchor:"left",yanchor:"top",showarrow:false,font:{size:12,color:C.gray},text:+$("bias").value===0?"No error introduced":`Error starts: ${s.biasPct>0?"+":""}${dec(s.biasPct,1)}% (${$("bias_o").textContent})`}];
+  $("sumReadings").innerHTML=ent(s.info);
+  $("simNote").hidden=false;$("simNote").textContent=`Bias is proportional: ${(+$("bias").value)}× TEa (${dec(S.tea,2)}%) = ${dec(+$("bias").value*S.tea,1)}% change in result, i.e. a shift of ${dec(shiftFor(+$("bias").value),4)} in the log statistic. Truncation of biased results is not simulated here (see the Bias detection tab for the manuscript's full simulation, including truncation effects).`;}
+ else if(v==="workload"){tr=workloadPlot(rows);lay.barmode="stack";lay.height=narrow?430:480;lay.xaxis=axis("Reporting date",{type:"date"});
+  lay.yaxis=axis("New episodes",{domain:[.52,1],rangemode:"tozero",dtick:1});lay.yaxis2=axis("Test results",{domain:[0,.4],rangemode:"tozero"});
+  lay.shapes=[{type:"line",xref:"paper",yref:"y",x0:0,x1:1,y0:1,y1:1,line:{color:C.red,dash:"dash",width:1}}];}
+ else{const pw=state.metric==="power";tr=biasPlot();lay.xaxis=axis("Simulated bias (× TEa)",{tickvals:[-3,-2,-1.5,-1,-.75,-.5,-.25,0,.25,.5,.75,1,1.5,2,3],tickangle:narrow?-55:0});
+  lay.yaxis=axis(pw?"Onsets with a signal within B":"Median results to first signal",pw?{range:[0,104],ticksuffix:"%"}:{rangemode:"tozero"});
+  lay.shapes=[{type:"rect",xref:"x",yref:"paper",x0:-1,x1:1,y0:0,y1:1,fillcolor:"rgba(46,142,163,.10)",line:{width:0},layer:"below"}];}
+ await Plotly.react($("chart"),tr,lay,cfg);
+ if(!$("chart")._b){$("chart").on("plotly_click",e=>{if(state.view==="control"||state.view==="workload")inspect(String(e.points[0].x).slice(0,10));});$("chart")._b=true;}
+}
+const tabs=[...document.querySelectorAll("[role=tab]")];
+function sw(view){state.view=view;for(const t of tabs){const on=t.dataset.view===view;t.setAttribute("aria-selected",on);}draw();}
+tabs.forEach(t=>t.onclick=()=>sw(t.dataset.view));
+document.querySelectorAll("[data-days]").forEach(b=>b.onclick=()=>{state.days=+b.dataset.days;document.querySelectorAll("[data-days]").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.days===state.days));draw();});
+$("scale").onchange=e=>{state.scale=e.target.value;draw();};
+$("bias-metric").onchange=e=>{state.metric=e.target.value;draw();};
+$("day").onchange=e=>inspect(e.target.value);
+for(const [b,inc] of [["previous",-1],["next",1]])$(b).onclick=()=>{const r=visibleDays(),i=r.findIndex(x=>x.date===state.date);if(r[i+inc])inspect(r[i+inc].date);};
+$("download").onclick=()=>{const rows=visibleDays(),cols=["date","incoming","kept","episodes","out","q05","median","q95","lcl","ucl"];
+ const csv=[cols.join(","),...rows.map(r=>cols.map(k=>r[k]).join(","))].join("\r\n")+"\r\n";const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=S.analyte.toLowerCase()+"_pbrtqc_daily.csv";a.click();};
+{const h=location.hash.slice(1);if(["control","funnel","sim","workload","bias"].includes(h)){state.view=h;tabs.forEach(t=>t.setAttribute("aria-selected",t.dataset.view===h));}}
+syncSliders();draw().catch(e=>{$("chart-description").textContent="The chart could not be rendered in this browser.";console.error(e);});
+</script>
+</body>
+</html>
